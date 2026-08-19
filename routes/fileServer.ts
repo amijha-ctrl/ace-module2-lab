@@ -27,10 +27,23 @@ export function servePublicFiles () {
     if (file && (endsWithAllowlistedFileType(file) || (file === 'incident-support.kdbx'))) {
       file = security.cutOffPoisonNullByte(file)
 
-      challengeUtils.solveIf(challenges.directoryListingChallenge, () => { return file.toLowerCase() === 'acquisitions.md' })
-      verifySuccessfulPoisonNullByteExploit(file)
+      const allowedChallengeFiles = [
+        'eastere.gg',
+        'package.json.bak',
+        'coupons_2013.md.bak',
+        'suspicious_errors.yml',
+        'encrypt.pyc'
+      ]
 
-      res.sendFile(path.resolve('ftp/', file))
+      if (endsWithAllowlistedFileType(file) || (file === 'incident-support.kdbx') || allowedChallengeFiles.includes(file.toLowerCase())) {
+        challengeUtils.solveIf(challenges.directoryListingChallenge, () => { return file.toLowerCase() === 'acquisitions.md' })
+        verifySuccessfulPoisonNullByteExploit(file)
+
+        res.sendFile(path.resolve('ftp/', file))
+      } else {
+        res.status(403)
+        next(new Error('Only .md and .pdf files are allowed!'))
+      }
     } else {
       res.status(403)
       next(new Error('Only .md and .pdf files are allowed!'))
